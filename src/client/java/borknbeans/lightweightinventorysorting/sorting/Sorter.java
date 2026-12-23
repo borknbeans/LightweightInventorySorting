@@ -5,6 +5,7 @@ import borknbeans.lightweightinventorysorting.config.Config;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -19,10 +20,16 @@ public class Sorter {
 
     private static volatile boolean isSorting = false;
 
+    // The creative screen's own menu omits the crafting slots, so its slot indices don't match the server's.
+    static AbstractContainerMenu getMenu(Minecraft client) {
+        var menu = client.player.containerMenu;
+        return menu instanceof CreativeModeInventoryScreen.ItemPickerMenu ? client.player.inventoryMenu : menu;
+    }
+
     // Returns a list of actual handler slot indices that are considered "sortable" / safe.
     // This skips saddle, armor, disabled, and other restricted slots.
     private static List<Integer> getSafeSlots(Minecraft client, int sortStartIndex, int sortEndIndex) {
-        var handler = client.player.containerMenu;
+        var handler = getMenu(client);
         var slots = handler.slots;
         var safe = new ArrayList<Integer>();
 
@@ -53,7 +60,7 @@ public class Sorter {
 
     // Parallel snapshot of stacks in those safe slots, in the same order.
     private static List<ItemStack> getSnapshotForSlots(Minecraft client, List<Integer> safeSlots) {
-        var handler = client.player.containerMenu;
+        var handler = getMenu(client);
         var out = new ArrayList<ItemStack>(safeSlots.size());
         for (int idx : safeSlots) {
             out.add(handler.getSlot(idx).getItem().copy());
@@ -81,7 +88,7 @@ public class Sorter {
 
         LightweightInventorySorting.LOGGER.info("Starting clientside sort");
 
-        AbstractContainerMenu container = client.player.containerMenu;
+        AbstractContainerMenu container = getMenu(client);
         int syncId = container.containerId;
 
         // Debug: Print all slots
@@ -118,7 +125,7 @@ public class Sorter {
         var mouseStack = getMouseStack(client).copy();
         if (mouseStack.isEmpty()) return;
 
-        var handler = client.player.containerMenu;
+        var handler = getMenu(client);
         var slots = handler.slots;
 
         // Build the list of valid destination slots
@@ -557,7 +564,7 @@ public class Sorter {
      * 45: offhand
      */
     private static List<ItemStack> getInventorySnapshot(Minecraft client, int sortStartIndex, int sortEndIndex) {
-        NonNullList<Slot> slots = client.player.containerMenu.slots;
+        NonNullList<Slot> slots = getMenu(client).slots;
 
         List<ItemStack> snapshot = new ArrayList<>();
         for (int i = 0; i < slots.size(); i++) {
@@ -578,7 +585,7 @@ public class Sorter {
             return ItemStack.EMPTY;
         }
 
-        return client.player.containerMenu.getSlot(index).getItem();
+        return getMenu(client).getSlot(index).getItem();
     }
 
     public static ItemStack getMouseStack(Minecraft client) {
@@ -586,6 +593,6 @@ public class Sorter {
             return ItemStack.EMPTY;
         }
 
-        return client.player.containerMenu.getCarried();
+        return getMenu(client).getCarried();
     }
 }

@@ -86,7 +86,15 @@ public class ClickOperation {
         if (client.player == null) {
             return;
         }
-        client.gameMode.handleContainerInput(syncId, targetSlot, 0, ContainerInput.PICKUP, client.player);
+
+        var menu = Sorter.getMenu(client);
+        if (menu == client.player.containerMenu) {
+            client.gameMode.handleContainerInput(syncId, targetSlot, 0, ContainerInput.PICKUP, client.player);
+        } else {
+            // Creative inventory: the menu's slot listener sends each change to the server.
+            menu.clicked(targetSlot, 0, ContainerInput.PICKUP, client.player);
+            menu.broadcastChanges();
+        }
     }
 
     private void postClickVerification() throws Exception {
@@ -109,7 +117,7 @@ public class ClickOperation {
     private boolean canSafelyClick(Minecraft client, ItemStack mouseStack) {
         if (client.player == null) return false;
 
-        var handler = client.player.containerMenu;
+        var handler = Sorter.getMenu(client);
         if (targetSlot < 0 || targetSlot >= handler.slots.size()) return false;
 
         var slot = handler.getSlot(targetSlot);
