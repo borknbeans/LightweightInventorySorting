@@ -35,7 +35,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         updateSortButton();
     }
 
-    @Inject(method = "selectTab", at = @At("TAIL"))
+    @Inject(method = "showTab", at = @At("TAIL"))
     private void onTabSelected(CallbackInfo ci) {
         // Update button visibility when tab changes
         updateSortButton();
@@ -56,12 +56,12 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
             }
             // Show button
             if (sortButton != null) {
-                sortButton.visible = true;
+                sortButton.setVisible(true);
             }
         } else {
             // Hide button when not on inventory tab
             if (sortButton != null) {
-                sortButton.visible = false;
+                sortButton.setVisible(false);
             }
         }
     }
